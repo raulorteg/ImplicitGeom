@@ -40,6 +40,12 @@ if __name__ == "__main__":
         action="store_true",
         help="Visualize the process? Default False",
     )
+
+    parser.add_argument(
+        "--show_forces",
+        action="store_true",
+        help="Visualize the forces? Default False",
+    )
     parser.add_argument(
         "--max_iters",
         type=int,
@@ -103,11 +109,12 @@ if __name__ == "__main__":
 
     # initial guess of positions
     param = torch.nn.Parameter(
-        torch.normal(mean=0.0, std=0.1, size=(len(atom_symbols), 3), device=device)
+        torch.normal(mean=0.0, std=0.5, size=(len(atom_symbols), 3), device=device)
     )
-    optimizer = torch.optim.Adam([param], lr=0.001)
+    optimizer = torch.optim.Adam([param], lr=0.02)
 
     solved_flag = False
+    forces = None
 
     for iter in tqdm(range(args.max_iters)):
         k = scheduler(
@@ -136,7 +143,13 @@ if __name__ == "__main__":
         loss_real = squared_diff.sum()
 
         loss.backward()
-        optimizer.step()
+
+        if args.show_forces:
+            old_param = param.data.clone()
+            optimizer.step()
+            forces = param.data - old_param
+        else:
+            optimizer.step()
 
         # to save time and memory save frames only every some number of iterations
         if (
@@ -164,6 +177,7 @@ if __name__ == "__main__":
                     atom_symbols=atom_symbols,
                     positions=param.detach().cpu().numpy(),
                     adjacency_matrix=x_real.detach().cpu().numpy(),
+                    forces=forces
                 )
 
                 azim += 5

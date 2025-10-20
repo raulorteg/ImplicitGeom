@@ -126,7 +126,7 @@ def plot_cylinder(
     ax.plot_surface(X, Y, Z, color=color, alpha=alpha)
 
 
-def create_molecule_object(atom_symbols: list, positions: list, adjacency_matrix: list):
+def create_molecule_object(atom_symbols: list, positions: list, adjacency_matrix: list, forces: None):
     """
     return a dictionary with information about the molecule
     """
@@ -137,15 +137,30 @@ def create_molecule_object(atom_symbols: list, positions: list, adjacency_matrix
     for i in range(len(atom_symbols)):
         x, y, z = positions[i, 0], positions[i, 1], positions[i, 2]
         atom_symbol = atom_symbols[i]
-        atom_data.append(
-            {
-                "x": float(x),
-                "y": float(y),
-                "z": float(z),
-                "atom_symbol": atom_symbol,
-                "atom_index": i,
-            }
-        )
+        if forces is not None:
+            atom_data.append(
+                {
+                    "x": float(x),
+                    "y": float(y),
+                    "z": float(z),
+                    "atom_symbol": atom_symbol,
+                    "atom_index": i,
+                    "delta_x": float(forces[i,0]),
+                    "delta_y": float(forces[i,1]),
+                    "delta_z": float(forces[i,2]),
+                }
+            )
+
+        else:
+            atom_data.append(
+                {
+                    "x": float(x),
+                    "y": float(y),
+                    "z": float(z),
+                    "atom_symbol": atom_symbol,
+                    "atom_index": i,
+                }
+            )
 
     bond_data = []
     for i in range(len(atom_symbols)):
@@ -255,6 +270,13 @@ def plot_3dmolecule(
                 alpha=0.2,
                 resolution=atom_resolution,
             )
+        if "delta_x" in atom.keys(): # check the 'forces' are there:
+            ax.quiver(atom["x"], atom["y"], atom["z"], 
+                      atom["delta_x"], atom["delta_y"], atom["delta_z"],
+                      normalize=True, color='r')
+
+
+
 
     # heatmap plot showing the atom connectivity (adjacency matrix)
     ax2 = fig.add_subplot(222)
